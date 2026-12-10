@@ -280,6 +280,7 @@ def build_palace(plan, size=(9000,6700,4900), detail=2, relief=1., foliage_delta
     def tuning(zone, source):
         source_ultra=source.get("ultra")
         recipe={k:source[k] for k in ("curl","foliage","gilding")}
+        recipe["carving_language"]=source.get("carving_language","woven")
         recipe.update(source.get("zone_tuning",{}).get(zone,{}))
         recipe["foliage"]=max(0.,min(1.,recipe["foliage"]+foliage_delta))
         recipe["gilding"]=max(0.,min(1.,recipe["gilding"]+gilding_delta))

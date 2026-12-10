@@ -541,6 +541,8 @@ def edit_hall_zone(plan,scope,prompt,*,checkpoint=None,**options):
         zones=dict(plan.get("zones",{}))
         title="потолка" if scope=="ceiling" else "лепнины над дверью"
         if scope=="ceiling":
+            if "carving_language" in previous and "carving_language" not in candidate:
+                candidate = dict(candidate, carving_language=previous["carving_language"])
             zones[scope]=candidate
         else:
             text=prompt.lower()

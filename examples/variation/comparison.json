@@ -1,0 +1,84 @@
+{
+  "seed": 943107,
+  "size_m": [
+    12.0,
+    8.5,
+    6.8
+  ],
+  "classic": {
+    "drafts": 360,
+    "accepted": 324,
+    "valid_cells": 6,
+    "wall_structures": 4,
+    "vault_structures": 3,
+    "ornament_languages": 1,
+    "mean_pair_distance": 0.580495,
+    "min_pair_distance": 0.246925,
+    "mean_architecture_distance": 0.71666,
+    "mean_composition_score": 0.6844
+  },
+  "diverse": {
+    "drafts": 360,
+    "accepted": 324,
+    "valid_cells": 6,
+    "wall_structures": 5,
+    "vault_structures": 6,
+    "ornament_languages": 4,
+    "mean_pair_distance": 0.831962,
+    "min_pair_distance": 0.709649,
+    "mean_architecture_distance": 0.823821,
+    "mean_composition_score": 0.683194
+  },
+  "panel_ablation": {
+    "size_mm": [
+      2600,
+      1800
+    ],
+    "sample_spacing_mm": 35,
+    "min_relief_mm": 25,
+    "center_radius_fraction": 0.72,
+    "variants": {
+      "woven": {
+        "triangles": 503382,
+        "projected_relief_cells": 1117,
+        "projected_relief_difference_from_woven": 0.0
+      },
+      "acanthus": {
+        "triangles": 379900,
+        "projected_relief_cells": 666,
+        "projected_relief_difference_from_woven": 0.5092
+      },
+      "rocaille": {
+        "triangles": 333162,
+        "projected_relief_cells": 929,
+        "projected_relief_difference_from_woven": 0.4225
+      },
+      "ribbons": {
+        "triangles": 356250,
+        "projected_relief_cells": 678,
+        "projected_relief_difference_from_woven": 0.5855
+      }
+    }
+  },
+  "runs": 12,
+  "cohort": {
+    "classic": {
+      "wall_structures": 3.916667,
+      "vault_structures": 4.166667,
+      "ornament_languages": 1,
+      "mean_architecture_distance": 0.736849,
+      "mean_pair_distance": 0.596847,
+      "min_pair_distance": 0.351734,
+      "mean_composition_score": 0.684333
+    },
+    "diverse": {
+      "wall_structures": 5.25,
+      "vault_structures": 5.083333,
+      "ornament_languages": 3.916667,
+      "mean_architecture_distance": 0.826328,
+      "mean_pair_distance": 0.831881,
+      "min_pair_distance": 0.687908,
+      "mean_composition_score": 0.673588
+    }
+  }
+}

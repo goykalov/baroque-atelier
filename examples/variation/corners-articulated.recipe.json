@@ -1,0 +1,313 @@
+{
+  "version": 1,
+  "style": "bavarian",
+  "seed": 253823968,
+  "source": "architecture_rules",
+  "title": "Экседры · лучистое переплетение",
+  "layout": [
+    {
+      "shape": "lobed",
+      "motif": "sunburst",
+      "elements": [
+        "scroll",
+        "spray",
+        "beads",
+        "rosette"
+      ],
+      "id": "p1",
+      "x": -0.025,
+      "y": 0.01,
+      "rx": 0.2704,
+      "ry": 0.2704
+    },
+    {
+      "shape": "arch",
+      "motif": "shell",
+      "elements": [
+        "scroll",
+        "spray",
+        "beads",
+        "rosette"
+      ],
+      "id": "p2",
+      "x": -0.56,
+      "y": -0.63,
+      "rx": 0.28,
+      "ry": 0.28
+    },
+    {
+      "shape": "rect",
+      "motif": "sunburst",
+      "elements": [
+        "scroll",
+        "spray",
+        "beads",
+        "fan"
+      ],
+      "id": "p3",
+      "x": -0.46,
+      "y": 0.63,
+      "rx": 0.15,
+      "ry": 0.1244
+    },
+    {
+      "shape": "arch",
+      "motif": "shell",
+      "elements": [
+        "scroll",
+        "spray",
+        "beads",
+        "rosette"
+      ],
+      "id": "p4",
+      "x": 0.56,
+      "y": 0.63,
+      "rx": 0.28,
+      "ry": 0.28
+    },
+    {
+      "shape": "rect",
+      "motif": "sunburst",
+      "elements": [
+        "scroll",
+        "spray",
+        "beads",
+        "fan"
+      ],
+      "id": "p5",
+      "x": 0.46,
+      "y": -0.63,
+      "rx": 0.15,
+      "ry": 0.1244
+    }
+  ],
+  "curl": 0.63,
+  "foliage": 0.81,
+  "gilding": 0.62,
+  "wall_bays": 3,
+  "wall_rhythm": "uniform",
+  "wall_shape": "arch",
+  "wall_motif": "flower",
+  "wall_elements": [
+    "scroll",
+    "beads",
+    "spray",
+    "fan"
+  ],
+  "program": {
+    "title": "Баварский рокайль · 253823968",
+    "curl": 0.63,
+    "foliage": 0.81,
+    "gilding": 0.62,
+    "wall_bays": 3,
+    "wall_rhythm": "uniform",
+    "wall": {
+      "shape": "arch",
+      "motif": "flower",
+      "elements": [
+        "scroll",
+        "beads",
+        "spray",
+        "fan"
+      ]
+    },
+    "palette": {
+      "A": {
+        "shape": "lobed",
+        "motif": "sunburst",
+        "elements": [
+          "scroll",
+          "spray",
+          "beads",
+          "rosette"
+        ]
+      },
+      "B": {
+        "shape": "arch",
+        "motif": "shell",
+        "elements": [
+          "scroll",
+          "spray",
+          "beads",
+          "rosette"
+        ]
+      },
+      "C": {
+        "shape": "rect",
+        "motif": "sunburst",
+        "elements": [
+          "scroll",
+          "spray",
+          "beads",
+          "fan"
+        ]
+      }
+    },
+    "axis": "y",
+    "bands": [
+      {
+        "weight": 3,
+        "cells": [
+          {
+            "weight": 2,
+            "type": "C"
+          },
+          {
+            "weight": 4,
+            "type": "B"
+          },
+          {
+            "weight": 2,
+            "type": "C"
+          }
+        ]
+      },
+      {
+        "weight": 4,
+        "cells": [
+          {
+            "weight": 2,
+            "type": "C"
+          },
+          {
+            "weight": 3,
+            "type": "A"
+          },
+          {
+            "weight": 2,
+            "type": "C"
+          }
+        ]
+      },
+      {
+        "weight": 3,
+        "cells": [
+          {
+            "weight": 2,
+            "type": "C"
+          },
+          {
+            "weight": 4,
+            "type": "B"
+          },
+          {
+            "weight": 2,
+            "type": "C"
+          }
+        ]
+      }
+    ]
+  },
+  "prompt": "",
+  "architecture": {
+    "walls": "alcoves",
+    "ceiling": "star",
+    "order": 4,
+    "section": "vertical",
+    "reach": 0.84,
+    "asymmetry": 0.27
+  },
+  "pattern": "diagonal",
+  "ultra": {
+    "paint": true,
+    "capital": "rosette",
+    "pilaster": "ribbed",
+    "tiers": 3,
+    "lace": "fan",
+    "gold": true
+  },
+  "dense": {
+    "growth": 1.25,
+    "order": 4,
+    "rhythm": 0.27
+  },
+  "paintings": {
+    "p1": "planets",
+    "p2": "wealth",
+    "p4": "counsel"
+  },
+  "export_note": "",
+  "sketch": {
+    "guides": [
+      [
+        [
+          0.13,
+          -0.194
+        ],
+        [
+          0.207,
+          -0.17
+        ],
+        [
+          0.281,
+          -0.088
+        ],
+        [
+          0.284,
+          -0.008
+        ],
+        [
+          0.31,
+          0.071
+        ],
+        [
+          0.395,
+          0.141
+        ],
+        [
+          0.514,
+          0.196
+        ],
+        [
+          0.587,
+          0.269
+        ],
+        [
+          0.557,
+          0.342
+        ],
+        [
+          0.432,
+          0.42
+        ]
+      ]
+    ],
+    "keepouts": [],
+    "motif": {
+      "family": "acanthus",
+      "seed": 622409,
+      "mirror": true,
+      "controls": {
+        "spacing": 0.92,
+        "width": 0.78,
+        "relief": 1.25,
+        "reach": 1.08,
+        "angle": 61.0,
+        "order": 3
+      }
+    },
+    "seam": "articulated"
+  },
+  "carving_language": "acanthus",
+  "search": {
+    "method": "sketch_atlas",
+    "attempts": 360,
+    "elapsed_s": 0.54,
+    "score": 0.638261,
+    "focus": "corners",
+    "connection": "articulated",
+    "budget_s": null,
+    "field_refinements": 0
+  },
+  "export": {
+    "size_m": [
+      12.0,
+      8.5,
+      6.8
+    ],
+    "detail": 2,
+    "relief": 1.15,
+    "carving_pct": 55,
+    "painting": false
+  }
+}

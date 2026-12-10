@@ -5,14 +5,28 @@ import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"atelier"))
 
-from palace_carving import _carved_ribbon, carving_fraction
+from palace_carving import CARVING_LANGUAGES, _carved_ribbon, carving_fraction
 from palace_architecture import _architecture_wall
+from palace_ornament import decorate_panel
 from palace_room import RoomMeshes, build_palace, palace_palette
 from palace_search import search_hall
 import random
 
 
 class CarvingTests(unittest.TestCase):
+    def test_carving_languages_change_mesh_with_fixed_panel_dimensions(self):
+        geometries = []
+        for language in CARVING_LANGUAGES:
+            room = RoomMeshes(carving=.55)
+            decorate_panel(room, "Плафон 1", lambda x,y,z:(x,y,z), 3400, 1800,
+                           "bavarian", 2, 1.15, 456,
+                           {"shape":"oval", "motif":"shell", "carving_language":language})
+            v, f = room.parts["Плафон 1", "plaster"]
+            self.assertGreater(len(f), 0)
+            geometries.append((v, f))
+        for index, before in enumerate(geometries):
+            self.assertTrue(all(before != after for after in geometries[index+1:]))
+
     def test_ribbon_has_closed_section_and_attachment(self):
         meshes=RoomMeshes(carving=.40)
         _carved_ribbon(meshes,"sample",lambda x,y,z:(x,y,z),

@@ -18,6 +18,8 @@ Draw relief guides from the portal wall over the cove onto the ceiling. Reserve 
 
 Open [Atelier-Sketch.gh](atelier/Atelier-Sketch.gh) in Rhino 9 or select **Эскиз и атлас** in the standalone app. [Workflow and example render](docs/SKETCH.md)
 
+The variation study compares four carving languages and three editable guide arrangements in a fixed room. [Findings, measurements and recipes](docs/VARIATION.md)
+
 ## Quickstart
 
 1. [Download the current project as a ZIP](https://github.com/goykalov/baroque-atelier/archive/refs/heads/main.zip) and extract it.

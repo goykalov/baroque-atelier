@@ -1,0 +1,266 @@
+{
+  "version": 1,
+  "style": "bavarian",
+  "seed": 1794232722,
+  "source": "architecture_rules",
+  "title": "Верхняя галерея · плетёный свод",
+  "layout": [
+    {
+      "shape": "lobed",
+      "motif": "vine",
+      "elements": [
+        "scroll",
+        "spray",
+        "beads",
+        "rosette"
+      ],
+      "id": "p1",
+      "x": 0,
+      "y": 0,
+      "rx": 0.4385,
+      "ry": 0.6206
+    },
+    {
+      "shape": "arch",
+      "motif": "vine",
+      "elements": [
+        "scroll",
+        "spray",
+        "beads",
+        "fan"
+      ],
+      "id": "p2",
+      "x": -0.7216,
+      "y": 0,
+      "rx": 0.2034,
+      "ry": 0.5185
+    },
+    {
+      "shape": "rect",
+      "motif": "sunburst",
+      "elements": [
+        "scroll",
+        "spray",
+        "beads",
+        "rosette"
+      ],
+      "id": "p3",
+      "x": 0.7216,
+      "y": 0,
+      "rx": 0.2034,
+      "ry": 0.5185
+    }
+  ],
+  "curl": 0.68,
+  "foliage": 1.0,
+  "gilding": 0.65,
+  "wall_bays": 5,
+  "wall_rhythm": "processional",
+  "wall_shape": "rect",
+  "wall_motif": "flower",
+  "wall_elements": [
+    "scroll",
+    "beads",
+    "spray",
+    "fan"
+  ],
+  "program": {
+    "title": "Баварский рокайль · 1794232722",
+    "curl": 0.68,
+    "foliage": 1.0,
+    "gilding": 0.65,
+    "wall_bays": 5,
+    "wall_rhythm": "processional",
+    "wall": {
+      "shape": "rect",
+      "motif": "flower",
+      "elements": [
+        "scroll",
+        "beads",
+        "spray",
+        "fan"
+      ]
+    },
+    "palette": {
+      "A": {
+        "shape": "lobed",
+        "motif": "vine",
+        "elements": [
+          "scroll",
+          "spray",
+          "beads",
+          "rosette"
+        ]
+      },
+      "B": {
+        "shape": "arch",
+        "motif": "vine",
+        "elements": [
+          "scroll",
+          "spray",
+          "beads",
+          "fan"
+        ]
+      },
+      "C": {
+        "shape": "rect",
+        "motif": "sunburst",
+        "elements": [
+          "scroll",
+          "spray",
+          "beads",
+          "rosette"
+        ]
+      }
+    },
+    "axis": "y",
+    "bands": [
+      {
+        "weight": 1,
+        "cells": [
+          {
+            "weight": 1,
+            "type": "B"
+          },
+          {
+            "weight": 1,
+            "type": "B"
+          }
+        ]
+      },
+      {
+        "weight": 6,
+        "cells": [
+          {
+            "weight": 3,
+            "type": "A"
+          }
+        ]
+      },
+      {
+        "weight": 1,
+        "cells": [
+          {
+            "weight": 1,
+            "type": "B"
+          },
+          {
+            "weight": 1,
+            "type": "B"
+          }
+        ]
+      }
+    ]
+  },
+  "prompt": "",
+  "architecture": {
+    "walls": "gallery",
+    "ceiling": "woven",
+    "order": 5,
+    "section": "vertical",
+    "reach": 0.79,
+    "asymmetry": 0.81
+  },
+  "pattern": "procession",
+  "ultra": {
+    "paint": true,
+    "capital": "shell",
+    "pilaster": "tiered",
+    "tiers": 3,
+    "lace": "fan",
+    "gold": true
+  },
+  "dense": {
+    "growth": 1.07,
+    "order": 4,
+    "rhythm": 0.81
+  },
+  "paintings": {
+    "p1": "wealth",
+    "p2": "monarchy"
+  },
+  "export_note": "",
+  "sketch": {
+    "guides": [
+      [
+        [
+          0.13,
+          -0.194
+        ],
+        [
+          0.207,
+          -0.17
+        ],
+        [
+          0.281,
+          -0.088
+        ],
+        [
+          0.284,
+          -0.008
+        ],
+        [
+          0.31,
+          0.071
+        ],
+        [
+          0.395,
+          0.141
+        ],
+        [
+          0.514,
+          0.196
+        ],
+        [
+          0.587,
+          0.269
+        ],
+        [
+          0.557,
+          0.342
+        ],
+        [
+          0.432,
+          0.42
+        ]
+      ]
+    ],
+    "keepouts": [],
+    "motif": {
+      "family": "acanthus",
+      "seed": 622409,
+      "mirror": true,
+      "controls": {
+        "spacing": 0.92,
+        "width": 0.78,
+        "relief": 1.25,
+        "reach": 1.08,
+        "angle": 61.0,
+        "order": 3
+      }
+    },
+    "seam": "continuous"
+  },
+  "carving_language": "woven",
+  "search": {
+    "method": "sketch_atlas",
+    "attempts": 360,
+    "elapsed_s": 0.54,
+    "score": 0.672365,
+    "focus": "center",
+    "connection": "continuous",
+    "budget_s": null,
+    "field_refinements": 0
+  },
+  "export": {
+    "size_m": [
+      12.0,
+      8.5,
+      6.8
+    ],
+    "detail": 2,
+    "relief": 1.15,
+    "carving_pct": 55,
+    "painting": false
+  }
+}

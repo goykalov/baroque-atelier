@@ -3,7 +3,7 @@ import math
 import random
 
 if "_carved_ribbon" not in globals():
-    from palace_carving import _carved_leaf, _carved_ribbon, _carved_scroll
+    from palace_carving import _carved_leaf, _carved_ribbon, _carved_scroll, taper_carved_ends
 
 
 _MOTIF_COMMON = {
@@ -120,6 +120,35 @@ def sketch_checked(raw):
         "motif": motif_checked(raw.get("motif", {})),
         "seam": seam,
     }
+
+
+GUIDE_CONCEPTS = {
+    "portal": "Ветви от портала",
+    "corners": "Ветви от углов падуги",
+    "axis": "Продольные гирлянды",
+}
+
+
+def concept_guides(plan, size, concept):
+    """Place pairs of editable guide curves around the dominant ceiling field."""
+    if concept not in GUIDE_CONCEPTS:
+        raise ValueError("Неизвестная схема направляющих")
+    surface = SketchSurface(size)
+    roof = plan.get("zones", {}).get("ceiling", plan)
+    field = max(roof["layout"], key=lambda p:p["rx"]*p["ry"])
+    x = (field["x"]-.82*field["rx"])*(surface.a-surface.radius)
+    y = -field["y"]*(surface.b-surface.radius)
+    center, target = surface.normalize(*surface.roof_point(x,y))
+    center = max(-.24,min(.24,center))
+    target = max(.31,min(.73,target))
+    if concept == "portal":
+        stem = ((.17,-.145),(.23,-.104),(.25,-.016),(.30,.078),(.39,.159),(.34,target))
+    elif concept == "corners":
+        stem = ((.72,-.207),(.73,-.100),(.69,0.),(.64,.103),(.56,.207),(.40,target))
+    else:
+        stem = ((.47,-.183),(.41,-.112),(.52,-.018),(.54,.121),(.43,.227),
+                (.48,target),(.40,min(.87,target+.19)))
+    return [[[max(-.84,min(.84,side*u+max(0.,v)*center)),v] for u,v in stem] for side in (-1,1)]
 
 
 class SketchSurface:
@@ -376,7 +405,10 @@ def carve_sketch(g, sketch, surface, detail, depth, slab_height=None, portal_box
             # The end profile of the cove can straddle the join by its
             # moulding width. Keep that fixed when the vault behind it changes.
             frame=roof_frame if zone=="Потолок" else surface.frame
-            if not _carved_ribbon(g,label,frame,path,fits=fits):
+            free_start = all(abs(path[0][1]-join)>.001 for join in seams)
+            free_end = all(abs(path[-1][1]-join)>.001 for join in seams)
+            finished = taper_carved_ends(path,start=free_start,end=free_end)
+            if not _carved_ribbon(g,label,frame,finished,fits=fits):
                 continue
             travel=0.
             site=0

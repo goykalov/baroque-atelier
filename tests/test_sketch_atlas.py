@@ -31,13 +31,23 @@ class SketchAtlasTests(unittest.TestCase):
                 profile = atlas_focus(_visible_fields(plan, plan["sketch"], ATLAS_SIZE))
                 self.assertEqual(profile, entry["focus"])
                 self.assertEqual(plan["sketch"]["seam"], entry["connection"])
-                scores[(entry["focus"], entry["connection"])] = entry["score"]
+                scores[(entry["focus"], entry["connection"])] = entry["best_score"]
             return scores
 
         before, after = rank(quick), rank(long)
         self.assertEqual(set(before), keys)
         self.assertEqual(set(after), keys)
         self.assertTrue(all(after[cell] >= before[cell] for cell in keys))
+
+    def test_diverse_atlas_shortlists_distinct_ornament_within_quality_floor(self):
+        atlas = search_atlas(SKETCH, seed=943107, samples=360)
+        cells = atlas["cells"]
+        self.assertEqual(len(cells), 6)
+        self.assertGreaterEqual(len({entry["plan"]["carving_language"] for entry in cells}), 3)
+        for entry in cells:
+            self.assertLessEqual(entry["best_score"] - entry["score"], .075001)
+            self.assertEqual(_recipe_from_json(entry["plan"])["carving_language"],
+                             entry["plan"]["carving_language"])
 
     def test_combination_and_ceiling_edit_roundtrip_with_portal_lock(self):
         atlas = search_atlas(SKETCH, seed=707)

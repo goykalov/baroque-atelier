@@ -5,7 +5,8 @@ import random
 import re
 import subprocess
 import time
-from palace_plan import PALACE_PROFILES, _palace_check_intent, _palace_mask, _palace_native_files
+from palace_plan import PALACE_PROFILES, _palace_check_intent, _palace_mask, _palace_native_files, _palace_similarity
+from palace_carving import CARVING_LANGUAGES
 from palace_search import (
     _hall_compile, _hall_hard_intent, _hall_json_response, _hall_random_spec, _hall_score,
     edit_hall_zone, validate_hall_layout,
@@ -129,8 +130,48 @@ def _refine_fields(layout, rng):
     return result
 
 
+def _hall_signature(plan, mask):
+    wall = plan.get("architecture", {})
+    roof = plan.get("zones", {}).get("ceiling", plan)
+    return (wall.get("walls"), wall.get("section"), plan["wall_bays"],
+            roof.get("architecture", {}).get("ceiling"), roof.get("pattern"),
+            roof.get("carving_language", "woven"), mask)
+
+
+def _hall_difference(a, b):
+    return (.20*(a[0]!=b[0])+.10*(a[1]!=b[1])+.08*min(1.,abs(a[2]-b[2])/2)
+            +.15*(a[3]!=b[3])+.09*(a[4]!=b[4])+.19*(a[5]!=b[5])
+            +.19*(1.-_palace_similarity(a[6], b[6])))
+
+
+def _diverse_atlas(cells, pools, history, size_m):
+    archived = []
+    for plan in history[-12:]:
+        roof = plan.get("zones", {}).get("ceiling", plan)
+        fields = _visible_fields(roof, plan["sketch"], size_m) if "sketch" in plan else roof["layout"]
+        archived.append(_hall_signature(plan, _palace_mask(dict(roof, layout=fields))))
+
+    chosen = []
+    for key in sorted(cells, key=lambda k: (-cells[k]["score"], k)):
+        maximum = cells[key]["score"]
+        # A weak composition cannot win purely by looking unusual.
+        eligible = [(entry, sig) for entry, sig in pools[key].values()
+                    if entry["score"] >= maximum-.075]
+        def rank(choice):
+            entry, sig = choice
+            distance = min((_hall_difference(sig, old) for old in chosen), default=.80)
+            freshness = min((_hall_difference(sig, old) for old in archived), default=.80)
+            return entry["score"]+.37*distance+.19*freshness
+
+        entry, sig = max(eligible, key=rank)
+        entry["best_score"] = round(maximum, 6)
+        entry["plan"]["carving_language"] = sig[5]
+        chosen.append(sig)
+        cells[key] = entry
+
+
 def search_atlas(sketch, size_m=ATLAS_SIZE, *, style="bavarian", seed=0, samples=120,
-                 seconds=None, prompt="", progress=None, finish=None):
+                 seconds=None, prompt="", progress=None, finish=None, diverse=True, history=()):
     """Keep the highest-scoring feasible layout in each focus × junction cell.
 
     Use a fixed trial count for replay or a time limit for exploratory runs.
@@ -150,7 +191,7 @@ def search_atlas(sketch, size_m=ATLAS_SIZE, *, style="bavarian", seed=0, samples
     start = time.monotonic()
     last_progress = start - 1
     deadline = None if seconds is None else start + seconds
-    cells, winners, improvements = {}, {}, []
+    cells, winners, pools, improvements = {}, {}, {}, []
     tried = accepted = refinements = refined_winners = 0
     briefs_have_constraints = _hall_hard_intent(prompt)
 
@@ -204,6 +245,18 @@ def search_atlas(sketch, size_m=ATLAS_SIZE, *, style="bavarian", seed=0, samples
                     score += .035
                 entry = cells.get(key)
                 accepted += 1
+                if diverse:
+                    language = tuple(CARVING_LANGUAGES)[(trial_seed >> 9) % len(CARVING_LANGUAGES)]
+                    signature = _hall_signature(dict(plan, carving_language=language), mask)
+                    pool = pools.setdefault(key, {})
+                    structure = signature[:6]
+                    if structure not in pool or score > pool[structure][0]["score"]:
+                        if len(pool) < 24 or structure in pool or score > min(p[0]["score"] for p in pool.values()):
+                            pool[structure] = ({"focus": focus, "connection": seam, "score": score,
+                                               "visible_fields": [p["id"] for p in visible],
+                                               "plan": dict(plan, sketch=trial_sketch)}, signature)
+                            if len(pool) > 24:
+                                del pool[min(pool, key=lambda k: pool[k][0]["score"])]
                 if entry is None or score > entry["score"]:
                     plan["sketch"] = copy.deepcopy(trial_sketch)
                     plan["export"] = {"size_m": list(size_m), "detail": 2,
@@ -224,6 +277,8 @@ def search_atlas(sketch, size_m=ATLAS_SIZE, *, style="bavarian", seed=0, samples
             progress(f"Атлас · {len(cells)}/6 ячеек · {tried} проб · {elapsed} с")
             last_progress = now
 
+    if diverse:
+        _diverse_atlas(cells, pools, history, size_m)
     entries = [cells[(focus, seam)] for focus in ATLAS_FOCUS for seam in ATLAS_SEAMS
                if (focus, seam) in cells]
     elapsed = round(time.monotonic() - start, 2)
@@ -233,6 +288,8 @@ def search_atlas(sketch, size_m=ATLAS_SIZE, *, style="bavarian", seed=0, samples
                                     "elapsed_s": elapsed, "score": entry["score"],
                                     "focus": entry["focus"], "connection": entry["connection"],
                                     "budget_s": seconds, "field_refinements": refinements}
+        entry["plan"].setdefault("export", {"size_m": list(size_m), "detail": 2,
+                                           "relief": 1.15, "carving_pct": 55, "painting": False})
     return {"cells": entries, "attempts": tried, "accepted": accepted,
             "elapsed_s": elapsed, "size_m": size_m, "field_refinements": refinements,
             "refined_winners": refined_winners, "improvements": improvements}

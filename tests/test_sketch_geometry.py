@@ -5,14 +5,37 @@ import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"atelier"))
 
+from palace_carving import _carved_ribbon, taper_carved_ends
 from palace_room import RoomMeshes
-from palace_sketch import SketchSurface, _sketch_shell, carve_sketch, motif_checked, project_sketch_point, sketch_checked
+from palace_sketch import (GUIDE_CONCEPTS, SketchSurface, _sketch_shell, carve_sketch,
+                           concept_guides, motif_checked, project_sketch_point, sketch_checked)
 
 
 class SketchGeometryTests(unittest.TestCase):
     def setUp(self):
         self.size=(12000.,8500.,6800.)
         self.surface=SketchSurface(self.size)
+
+    def test_open_profile_tapers_without_lowering_the_roof_join(self):
+        path = [(x,0.,20.,38.) for x in range(0,200,20)]
+        finished = taper_carved_ends(path, end=False)
+        self.assertLess(finished[0][3],path[0][3]*.1)
+        self.assertEqual(finished[-1],path[-1])
+        self.assertEqual(finished[5],path[5])
+        room = RoomMeshes()
+        self.assertTrue(_carved_ribbon(room,"test",lambda x,y,z:(x,y,z),finished))
+
+    def test_each_concept_crosses_the_cove_in_the_same_room(self):
+        plan={"layout":[{"x":.2,"y":-.17,"rx":.52,"ry":.31}]}
+        geometry=[]
+        for concept in GUIDE_CONCEPTS:
+            guides=concept_guides(plan,self.size,concept)
+            room=RoomMeshes(carving=.55)
+            carve_sketch(room,sketch_checked({"guides":guides}),self.surface,1,1.15)
+            zones={zone.split(" · ")[0] for zone,_ in room.parts}
+            self.assertEqual(zones,{"Портал","Переход","Потолок"})
+            geometry.append(room.parts)
+        self.assertTrue(all(a!=b for i,a in enumerate(geometry) for b in geometry[i+1:]))
 
     def test_projection_roundtrip(self):
         for u,v in ((-.3,-.17),(.2,0),(.27,.042),(.35,.25),(-.21,.68)):

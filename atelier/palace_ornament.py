@@ -508,4 +508,4 @@ def decorate_panel(geom, zone, frame, width, height, style, detail, relief, seed
             sculpt=carve_field
         else:
             from palace_carving import carve_field as sculpt
-        sculpt(panel,amount,seed,recipe.get("carving_crown"))
+        sculpt(panel,amount,seed,recipe.get("carving_crown"),recipe.get("carving_language","woven"))

@@ -1,0 +1,284 @@
+{
+  "version": 1,
+  "style": "bavarian",
+  "seed": 876852339,
+  "source": "architecture_rules",
+  "title": "Экседры · ребристый свод · ветви от углов падуги",
+  "layout": [
+    {
+      "shape": "arch",
+      "motif": "sunburst",
+      "elements": [
+        "scroll",
+        "spray",
+        "beads",
+        "fan"
+      ],
+      "id": "p1",
+      "x": 0,
+      "y": -0.633333,
+      "rx": 0.68537,
+      "ry": 0.303333
+    },
+    {
+      "shape": "lobed",
+      "motif": "sunburst",
+      "elements": [
+        "scroll",
+        "spray",
+        "beads",
+        "shell"
+      ],
+      "id": "p2",
+      "x": 0,
+      "y": 0.0,
+      "rx": 0.79,
+      "ry": 0.303333
+    },
+    {
+      "shape": "rect",
+      "motif": "shell",
+      "elements": [
+        "scroll",
+        "spray",
+        "beads",
+        "rosette"
+      ],
+      "id": "p3",
+      "x": 0,
+      "y": 0.633333,
+      "rx": 0.68537,
+      "ry": 0.303333
+    }
+  ],
+  "curl": 0.65,
+  "foliage": 0.85,
+  "gilding": 0.58,
+  "wall_bays": 6,
+  "wall_rhythm": "uniform",
+  "wall_shape": "rect",
+  "wall_motif": "vine",
+  "wall_elements": [
+    "scroll",
+    "beads",
+    "spray",
+    "fan"
+  ],
+  "program": {
+    "title": "Баварский рокайль · 876852339",
+    "curl": 0.65,
+    "foliage": 0.85,
+    "gilding": 0.58,
+    "wall_bays": 6,
+    "wall_rhythm": "uniform",
+    "wall": {
+      "shape": "rect",
+      "motif": "vine",
+      "elements": [
+        "scroll",
+        "beads",
+        "spray",
+        "fan"
+      ]
+    },
+    "palette": {
+      "A": {
+        "shape": "lobed",
+        "motif": "sunburst",
+        "elements": [
+          "scroll",
+          "spray",
+          "beads",
+          "shell"
+        ]
+      },
+      "B": {
+        "shape": "arch",
+        "motif": "sunburst",
+        "elements": [
+          "scroll",
+          "spray",
+          "beads",
+          "fan"
+        ]
+      },
+      "C": {
+        "shape": "rect",
+        "motif": "shell",
+        "elements": [
+          "scroll",
+          "spray",
+          "beads",
+          "rosette"
+        ]
+      }
+    },
+    "axis": "x",
+    "bands": [
+      {
+        "weight": 2,
+        "cells": [
+          {
+            "weight": 2,
+            "type": "C"
+          },
+          {
+            "weight": 2,
+            "type": "B"
+          },
+          {
+            "weight": 2,
+            "type": "C"
+          }
+        ]
+      },
+      {
+        "weight": 7,
+        "cells": [
+          {
+            "weight": 4,
+            "type": "A"
+          }
+        ]
+      },
+      {
+        "weight": 2,
+        "cells": [
+          {
+            "weight": 2,
+            "type": "C"
+          },
+          {
+            "weight": 2,
+            "type": "B"
+          },
+          {
+            "weight": 2,
+            "type": "C"
+          }
+        ]
+      }
+    ]
+  },
+  "prompt": "",
+  "export": {
+    "size_m": [
+      12.0,
+      8.5,
+      6.8
+    ],
+    "detail": 1,
+    "relief": 1.15,
+    "carving_pct": 55,
+    "painting": false
+  },
+  "ultra": {
+    "paint": true,
+    "capital": "shell",
+    "pilaster": "ribbed",
+    "tiers": 2,
+    "lace": "scroll",
+    "gold": true
+  },
+  "dense": {
+    "growth": 1.25,
+    "order": 3,
+    "rhythm": 0.88
+  },
+  "search": {
+    "method": "sketch_atlas",
+    "attempts": 360,
+    "elapsed_s": 0.54,
+    "score": 0.737853,
+    "focus": "axis",
+    "connection": "continuous",
+    "budget_s": null,
+    "field_refinements": 0
+  },
+  "pattern": "banded",
+  "paintings": {
+    "p2": "counsel",
+    "p1": "apollo",
+    "p3": "wealth"
+  },
+  "architecture": {
+    "walls": "alcoves",
+    "ceiling": "rib_vault",
+    "order": 3,
+    "section": "swept",
+    "reach": 0.68,
+    "asymmetry": 0.88
+  },
+  "sketch": {
+    "guides": [
+      [
+        [
+          -0.72,
+          -0.207
+        ],
+        [
+          -0.73,
+          -0.1
+        ],
+        [
+          -0.69,
+          0.0
+        ],
+        [
+          -0.64,
+          0.103
+        ],
+        [
+          -0.56,
+          0.207
+        ],
+        [
+          -0.4,
+          0.31
+        ]
+      ],
+      [
+        [
+          0.72,
+          -0.207
+        ],
+        [
+          0.73,
+          -0.1
+        ],
+        [
+          0.69,
+          0.0
+        ],
+        [
+          0.64,
+          0.103
+        ],
+        [
+          0.56,
+          0.207
+        ],
+        [
+          0.4,
+          0.31
+        ]
+      ]
+    ],
+    "keepouts": [],
+    "motif": {
+      "family": "acanthus",
+      "seed": 622409,
+      "mirror": false,
+      "controls": {
+        "spacing": 0.92,
+        "width": 0.78,
+        "relief": 1.25,
+        "reach": 1.08,
+        "angle": 61.0,
+        "order": 3
+      }
+    },
+    "seam": "continuous"
+  },
+  "carving_language": "rocaille"
+}

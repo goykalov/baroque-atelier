@@ -250,7 +250,150 @@ def _carved_web(g, zone, frame, a, b, cell, rise, amount, seed, detail, fits, fa
                          cell*.084,rise*1.49,turn,amount,detail,fits)
 
 
-def carve_field(panel, amount, seed, crown=None):
+CARVING_LANGUAGES = {
+    "woven": "Плетение",
+    "acanthus": "Вьющийся акант",
+    "rocaille": "Рокайль",
+    "ribbons": "Перевитые ленты",
+}
+
+
+def taper_carved_ends(path, *, start=True, end=True):
+    """Blend exposed ends down to a small mounting foot using arc length."""
+    distances = [0.]
+    for a,b in zip(path,path[1:]):
+        distances.append(distances[-1]+math.hypot(b[0]-a[0],b[1]-a[1]))
+    length = distances[-1]
+    if length <= .001:
+        return path
+    ramp = min(length/(3 if start and end else 2), 3*max(path[0][2],path[-1][2]))
+    if ramp <= .001 or not (start or end):
+        return path
+    result = []
+    for i, (x,y,width,lift) in enumerate(path):
+        d = min(distances[i] if start else length, length-distances[i] if end else length)
+        t = min(1., d/ramp)
+        blend = t*t*(3-2*t)
+        result.append((x,y,width*(.24+.76*blend),lift*(.08+.92*blend)))
+    return result
+
+
+def _carved_tendrils(g, zone, frame, line, spacing, width, lift, amount, seed, detail, fits, language):
+    """Split the supporting path at exclusions; grow ornaments only from accepted stems."""
+    run = []
+    runs = []
+    for x, y in line:
+        if all(fits(x+dx*width,y+dy*width) for dx,dy in ((0,0),(-1,0),(1,0),(0,-1),(0,1))):
+            run.append((x, y, width, lift))
+        elif run:
+            runs.append(run)
+            run = []
+    if run:
+        runs.append(run)
+    for run in runs:
+        if not _carved_ribbon(g, zone, frame, taper_carved_ends(run), fits=fits):
+            continue
+        travel = spacing*.56
+        for index, (previous, point) in enumerate(zip(run, run[1:])):
+            x, y = point[:2]
+            dx, dy = x-previous[0], y-previous[1]
+            travel += math.hypot(dx, dy)
+            if travel < spacing:
+                continue
+            travel -= spacing
+            root = (x, y)
+            axis = math.atan2(dy,dx)
+            step_seed = seed+index*1361
+            hand = -1 if index % 2 else 1
+            if language == "acanthus":
+                for side in (-1, 1):
+                    length = spacing * (.99 if side == hand else .73)
+                    _carved_scroll(g,zone,frame,root,axis+side*.74,length,width*1.35,lift*1.7,
+                                   side,amount,step_seed,detail,fits,3 if detail>1 else 2)
+                    _carved_leaf(g,zone,frame,root,axis+side*1.54,length*.62,width*1.45,lift*1.18,
+                                 -side,amount,detail,fits)
+            elif language == "rocaille":
+                angle = axis+hand*1.10
+                _carved_fan(g,zone,frame,root,spacing*.71,lift*2.35,angle,amount,step_seed,detail,fits)
+                _carved_scroll(g,zone,frame,root,axis-hand*.83,spacing*.92,width*1.42,lift*1.9,
+                               -hand,amount,step_seed,detail,fits,2)
+                _carved_scroll(g,zone,frame,root,axis+hand*1.89,spacing*.76,width*1.21,lift*1.47,
+                               hand,amount,step_seed+1,detail,fits,2)
+            else:
+                for side in (-1, 1):
+                    _carved_leaf(g,zone,frame,root,axis+side*1.11,spacing*.28,
+                                 width*1.33,lift*1.23,side,amount,detail,fits)
+
+
+def _carved_language(g, zone, frame, a, b, rise, amount, seed, detail, fits, language, radial):
+    """Lay out three different silhouettes in a physical panel or vault frame."""
+    short=min(a,b)
+    spacing=min(475.,max(125.,short*.44)) if short<1800 else min(525.,short*.16)
+    width=min(40.,max(7.,spacing*.074))
+    longitudinal=a>=b if radial else False
+    along,across=(a,b) if longitudinal else (b,a)
+    bands = max(1,min(7,round(2*across/max(390.,spacing*1.48))))
+    if language=="rocaille":
+        bands=max(1,bands-1)
+    for k in range(bands):
+        baseline=(2*(k+.5)/bands-1)*across*.9
+        swing=min(across*.49,across*.67/bands)
+        mirror=(-1)**k
+        for hand in ((-1,1) if language=="ribbons" else (mirror,)):
+            path=[]
+            count=max(28,math.ceil(along/18.))
+            for i in range(count+1):
+                t=i/count
+                position=(2*t-1)*along*.895
+                if language=="ribbons":
+                    offset=hand*swing*math.sin(math.tau*(max(1,round(along/(spacing*1.65)))*t))
+                elif language=="rocaille":
+                    offset=hand*swing*math.sin(math.tau*t)*(1+.21*math.cos(3*math.pi*t))
+                else:
+                    offset=hand*swing*math.sin(math.tau*t)*(1+amount*.28*math.sin(3*math.tau*t))
+                across_position=baseline+offset
+                path.append((position,across_position) if longitudinal else (across_position,position))
+            _carved_tendrils(g,zone,frame,path,spacing,width,rise,amount,seed+109*k,detail,fits,language)
+
+
+def _carved_field_focus(panel, a, b, lift, amount, seed, fits, language, radial):
+    g, zone, frame = panel.geom, panel.zone, panel.frame
+    scale = min(a,b)
+    if language == "rocaille":
+        if "_sketch_shell" in globals():
+            shell = _sketch_shell
+        else:
+            from palace_sketch import _sketch_shell as shell
+        hand = 1 if seed % 2 else -1
+        root = (-hand*a*.10,-b*.33)
+        length = min(a*.96,b*.99)
+        shell(g,zone,frame,root,math.pi/2+hand*.17,length,lift*1.52,1.94,11,panel.d,fits)
+        for side in (-1,1):
+            _carved_scroll(g,zone,frame,root,math.pi/2+side*1.32,
+                           length*(.93 if side==hand else .77),scale*.058,lift,
+                           side,amount,seed,panel.d,fits,2)
+    elif language == "ribbons":
+        line = []
+        width = min(55.,scale*.041)
+        for i in range(120):
+            t=math.tau*i/120
+            u,v=.47*a*math.sin(2*t),.55*b*math.sin(t)
+            line.append((u,v,width*(.84+.16*math.cos(4*t)),lift*(.62+.23*math.sin(2*t))))
+        _carved_ribbon(g,zone,frame,line,loop=True,fits=fits)
+        panel.rosette(0,0,scale/panel.unit*.13,6,0.,"plaster")
+    else:
+        root = (0.,0. if radial else -.32*b)
+        angles = [math.tau*k/6 for k in range(6)] if radial else [math.pi/2+.63*k for k in (-2,-1,0,1,2)]
+        for i,angle in enumerate(angles):
+            hand=(-1)**i
+            length=scale*(.52 if radial else .73-.07*abs(i-2))
+            _carved_scroll(g,zone,frame,root,angle,length,scale*.043,lift*.94,
+                           hand,amount,seed+min(i,len(angles)-i)*71,panel.d,fits,3)
+            _carved_leaf(g,zone,frame,root,angle-hand*.27,length*.81,scale*.052,lift*1.04,
+                         hand,amount,panel.d,fits)
+
+
+def carve_field(panel, amount, seed, crown=None, language="woven"):
     """Use one moulding and carving vocabulary on wall panels and ceiling fields."""
     panel.mount(trim=False)
     g, zone, frame = panel.geom, panel.zone, panel.frame
@@ -325,6 +468,13 @@ def carve_field(panel, amount, seed, crown=None):
     def bed_fits(x,y):
         return fits(x,y) and math.hypot(x/a,y/b)>.16
     family=(seed+int(panel.shape=="lobed"))%3
+    if language != "woven":
+        def secondary(x,y):
+            return fits(x,y) and math.hypot(x/(a*.55),y/(b*.57))>1.
+        _carved_language(g,zone,frame,a*.98,b*.98,min(61.,cell*.152)*depth,
+                         amount,seed,panel.d,secondary,language,radial)
+        _carved_field_focus(panel,a,b,lift*1.2,amount,seed,fits,language,radial)
+        return
     _carved_web(g,zone,frame,a*.90,b*.90,cell, min(26.,cell*.104)*depth,
                 amount,seed,panel.d,bed_fits,family)
 
@@ -464,8 +614,13 @@ def carve_vault(g, zone, frame, size, plan, detail, relief, amount, clear, reser
 
     foliage=max(0.,min(1.,plan["foliage"]+g.foliage_delta))
     cell=max(192.,min(405.,scale*(.104-.044*foliage)))
-    _carved_web(g,zone,frame,a*.886,b*.886,cell,min(35.,cell*.106)*depth,
-                amount,plan["seed"],detail,fits,plan["seed"]%3)
+    language=plan.get("carving_language","woven")
+    if language=="woven":
+        _carved_web(g,zone,frame,a*.886,b*.886,cell,min(35.,cell*.106)*depth,
+                    amount,plan["seed"],detail,fits,plan["seed"]%3)
+    else:
+        _carved_language(g,zone,frame,a,b,min(64.,cell*.165)*depth,amount,
+                         plan["seed"],detail,fits,language,True)
 
     # Broad axes continue the wall rhythm, with the same vocabulary at both scales.
     for axis in range(2):

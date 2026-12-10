@@ -9,9 +9,10 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from palace_atlas import author_motif, compose_atlas, revise_ceiling, search_atlas
+from palace_carving import CARVING_LANGUAGES
 from palace_free import export, read_recipe
 from palace_ornament import panel_outline
-from palace_sketch import default_motif, motif_checked, motif_controls, sketch_checked
+from palace_sketch import GUIDE_CONCEPTS, concept_guides, default_motif, motif_checked, motif_controls, sketch_checked
 
 
 FOCUS = {"center": "Центр", "axis": "Ось", "corners": "Углы"}
@@ -61,6 +62,7 @@ class SketchStudio:
         self.wall_source = tk.StringVar(value="Открытый зал")
         self.roof_source = tk.StringVar(value="Как стены")
         self.prompt = tk.StringVar(value="Пышный рельеф, перетекающий со стены на потолок")
+        self.guide_concept = tk.StringVar(value=next(iter(GUIDE_CONCEPTS.values())))
 
         edit_tools = ttk.Frame(page)
         edit_tools.grid(row=0, column=0, sticky="ew", padx=(0, 10))
@@ -116,6 +118,11 @@ class SketchStudio:
         ttk.Checkbutton(ornament, text="Зеркально", variable=self.mirror).grid(row=0, column=2, sticky="e")
         self.sliders = ttk.Frame(ornament)
         self.sliders.grid(row=2, column=0, columnspan=3, sticky="ew", pady=(5, 0))
+        guide_tools = ttk.Frame(ornament)
+        guide_tools.grid(row=3, column=0, columnspan=3, sticky="ew", pady=(8, 0))
+        ttk.Combobox(guide_tools, textvariable=self.guide_concept, values=tuple(GUIDE_CONCEPTS.values()),
+                     state="readonly", width=25).pack(side="left")
+        self.button(guide_tools, "Подставить линии", self.apply_concept).pack(side="left", padx=5)
         ornament.columnconfigure(1, weight=1)
         self.fill_sliders()
 
@@ -288,6 +295,7 @@ class SketchStudio:
             return
         cell = self.cells[key]
         plan = cell["plan"]
+        language = CARVING_LANGUAGES[plan.get("carving_language", "woven")]
         visible = set(cell["visible_fields"])
         for p in plan.get("zones", {}).get("ceiling", plan)["layout"]:
             if p["id"] not in visible:
@@ -301,6 +309,7 @@ class SketchStudio:
         for x in range(bays+1):
             position = 8+(width-16)*x/bays
             canvas.create_line(position, height-7, position, height-2, fill=PROTECTED)
+        canvas.create_text(5, 4, text=language, anchor="nw", fill=INK)
 
     def get_base(self, label):
         if label == "Открытый зал":
@@ -334,10 +343,13 @@ class SketchStudio:
         seed = int(self.workshop.seed.get()) if self.workshop.seed.get().strip() else secrets.randbelow(2**30)
         style = self.base["style"] if self.base is not None else settings.style
         period, prompt = TIME[self.duration.get()], self.prompt.get()
+        history = [] if self.workshop.seed.get().strip() else [cell["plan"] for cell in self.cells.values()]
+        if self.base and not self.workshop.seed.get().strip():
+            history.append(self.base)
         self.background(
             "Поиск композиций…", lambda progress: search_atlas(
                 sketch, settings.size, style=style, seed=seed, seconds=period, prompt=prompt,
-                progress=progress, finish=self.finish.is_set), self.show_atlas,
+                progress=progress, finish=self.finish.is_set, history=history), self.show_atlas,
         )
 
     def show_atlas(self, result):
@@ -375,6 +387,16 @@ class SketchStudio:
         self.roof_source.set("Как стены")
         self.draw()
         self.status.set("Правка потолка готова · сохраните рецепт или соберите OBJ")
+
+    def apply_concept(self):
+        plan = self.current_plan()
+        key = next(key for key, name in GUIDE_CONCEPTS.items() if name == self.guide_concept.get())
+        size = tuple(m*1000 for m in plan["export"]["size_m"])
+        self.sketch["guides"] = concept_guides(plan, size, key)
+        self.mirror.set(False)
+        self.mode.set("move")
+        self.draw()
+        self.status.set("Направляющие готовы. Подвиньте точки или сохраните рецепт зала.")
 
     def open_plan(self):
         path = filedialog.askopenfilename(parent=self.window, filetypes=[("Рецепт зала JSON", "*.json")])

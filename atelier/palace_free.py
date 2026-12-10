@@ -14,7 +14,7 @@ from palace_art import palace_art_paths, palace_uv
 from palace_search import architecture_checked, edit_hall_zone, hall_history_item, portal_checked, search_hall, validate_hall_layout
 from palace_refinement import refinement_checked
 from palace_ensemble import ensemble_checked
-from palace_carving import carving_fraction
+from palace_carving import CARVING_LANGUAGES, carving_fraction
 from palace_room import ROOM_PALETTES, build_palace, palace_palette
 from palace_sketch import sketch_checked
 
@@ -208,6 +208,11 @@ def _recipe_from_json(plan, allow_zones=True):
         rebuilt["ensemble"]=ensemble_checked(plan["ensemble"])
     if "sketch" in plan:
         rebuilt["sketch"] = sketch_checked(plan["sketch"])
+    if "carving_language" in plan:
+        language = plan["carving_language"]
+        if not isinstance(language, str) or language not in CARVING_LANGUAGES:
+            raise ValueError("Неизвестный рисунок резьбы")
+        rebuilt["carving_language"] = language
     if "zones" in plan:
         zones=plan["zones"]
         if not allow_zones or not isinstance(zones,dict) or set(zones)-{"ceiling","portal"}:
@@ -346,6 +351,15 @@ def export(args, progress=None, *, prepared_plan=None):
         plan["sketch"] = sketch_checked(json.loads(sketch_path.read_text(encoding="utf-8-sig")))
     if "sketch" in plan and carving_pct is None:
         carving_pct = 55
+    requested_language = getattr(args, "carving_language", None)
+    if requested_language is not None:
+        if scoped:
+            raise ValueError("Для сравнения рисунка резьбы откройте исходный рецепт без правки зоны")
+        if carving_pct is None:
+            carving_pct = 55
+        plan["carving_language"] = requested_language
+        if "ceiling" in plan.get("zones", {}):
+            plan["zones"]["ceiling"]["carving_language"] = requested_language
     default_size=(12,8.5,6.8) if plan.get("dense") else (9,6.7,4.9)
     size = tuple(args.size or settings.get("size_m",default_size))
     detail = args.detail if args.detail is not None else settings.get("detail",3 if ultra else 2)
@@ -435,6 +449,8 @@ def main():
     parser.add_argument("--out",type=Path,default=Path("room.obj"),help="Путь к OBJ. Рядом сохраняются MTL и JSON.")
     parser.add_argument("--recipe",type=Path,help="Сохранённый рецепт комнаты в JSON.")
     parser.add_argument("--sketch", type=Path, help="Направляющие, защитные контуры и семейство орнамента в JSON.")
+    parser.add_argument("--carving-language", choices=tuple(CARVING_LANGUAGES),
+                        help="Изменить рисунок резьбы на стенах и потолке, сохранив композицию.")
     parser.add_argument("--prompt",help="Описание комнаты или правка проекта с --recipe.")
     parser.add_argument("--ensemble-seconds",type=int,
                         help="Включить поиск объёмной композиции и выделить ему указанное число секунд.")
