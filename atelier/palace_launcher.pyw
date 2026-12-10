@@ -37,6 +37,7 @@ class Workshop:
     def __init__(self,root):
         self.root = root
         self.project = None
+        self.sketch_studio = None
         self.busy = False
         self.events = queue.SimpleQueue()
         self.worker = None
@@ -127,6 +128,7 @@ class Workshop:
             ttk.Combobox(zone_bar,textvariable=self.scope,values=tuple(SCOPES),state="readonly",width=22).pack(side="left")
             self.rebuild_button=ttk.Button(zone_bar,text="Пересобрать рецепт",command=lambda:self.start(False, replay=True),state="disabled")
             self.rebuild_button.pack(side="right")
+            ttk.Button(zone_bar, text="Эскиз и атлас…", command=self.open_sketch).pack(side="right", padx=6)
             carving_bar=ttk.Frame(form)
             carving_bar.grid(row=15,column=0,columnspan=3,sticky="ew",pady=(3,0))
             ttk.Checkbutton(carving_bar,text="Резной зал",variable=self.carved).pack(side="left",padx=(0,10))
@@ -146,6 +148,16 @@ class Workshop:
         for widget in self.settings:
             if self.advanced.get():widget.grid()
             else:widget.grid_remove()
+
+    def open_sketch(self):
+        from palace_sketch_ui import SketchStudio
+        try:
+            if self.sketch_studio and self.sketch_studio.window.winfo_exists():
+                self.sketch_studio.window.lift()
+            else:
+                self.sketch_studio = SketchStudio(self, lambda: ENGINES[self.engine.get()])
+        except (ValueError, KeyError, OSError, tk.TclError) as error:
+            messagebox.showerror("Эскиз и атлас", str(error), parent=self.root)
 
     def finish_search(self):
         self.finish_event.set()

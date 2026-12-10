@@ -4,6 +4,8 @@ Barocco Atelier explores how a fixed room can support different Baroque interior
 
 ## Next public preview
 
+The current [sketch release](docs/SKETCH.md) adds portal-to-ceiling guides, local ornament editing, protected contours and a six-cell composition atlas. The next usability check asks designers to create two distinct ceilings within the same room and preserve an opening through a revision.
+
 | Priority | Work | How we will check it |
 | --- | --- | --- |
 | 1 | [Reproducible Windows and Rhino quickstart](https://github.com/goykalov/baroque-atelier/issues/2) | A fresh install can generate a room with local rules and rebuild a gallery recipe. |

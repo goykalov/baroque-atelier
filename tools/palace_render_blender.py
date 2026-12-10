@@ -16,6 +16,7 @@ parser.add_argument("--opposite", action="store_true")
 parser.add_argument("--editorial", action="store_true")
 parser.add_argument("--clay", action="store_true", help="Neutral material for comparing the geometry.")
 parser.add_argument("--raking-light", action="store_true", help="Raking light for carved surfaces.")
+parser.add_argument("--portal-view", action="store_true", help="Frame the portal, cove and adjoining ceiling.")
 parser.add_argument("--cpu", action="store_true")
 parser.add_argument("--width", type=int, help="Horizontal image size in pixels.")
 parser.add_argument("--samples", type=int, help="Maximum number of Cycles samples.")
@@ -77,6 +78,10 @@ def finish_material(mat):
     # OBJ Kd in this project is the sRGB palette value.
     base.default_value = tuple(linear(v) for v in original) + (1,)
     shader.inputs["Roughness"].default_value = .54
+    if options.portal_view and tag in ("body", "accent"):
+        tint = (.87, .83, .77) if tag == "body" else (.77, .81, .76)
+        base.default_value = tuple(channel*factor for channel, factor in zip(base.default_value[:3], tint)) + (1,)
+        shader.inputs["Roughness"].default_value = .67
     if tag.startswith("fresco"):
         for tex in (n for n in tree.nodes if n.type == "TEX_IMAGE"):
             tex.extension = "EXTEND"
@@ -147,7 +152,7 @@ for material in bpy.data.materials:
 world = bpy.data.worlds.new("Diffuse daylight")
 world.use_nodes = True
 world.node_tree.nodes["Background"].inputs["Color"].default_value = (.91,.94,1,1)
-world.node_tree.nodes["Background"].inputs["Strength"].default_value = .16 if options.raking_light else .32
+world.node_tree.nodes["Background"].inputs["Strength"].default_value = .09 if options.portal_view else .16 if options.raking_light else .32
 scene.world = world
 
 
@@ -178,14 +183,14 @@ light("Warm indirect return", position(.39,.16,.51), position(-.30,-.17,.73),
       width*.37, height*.27, (1,.865,.70))
 if options.raking_light:
     light("Window-side ceiling bounce", position(.04,-.38,.62), position(-.14,.4,.99),
-          125*length*width/100, width*.32, .28, (.96,.94,.90))
+          (79 if options.portal_view else 125)*length*width/100, width*.32, .28, (.96,.94,.90))
 sun_data = bpy.data.lights.new("Late daylight", "SUN")
 sun_data.color = (1,.959,.912) if options.raking_light else (1,.872,.73)
 sun_data.energy = 2.21 if options.editorial else 1.60
 sun_data.angle = .034 if options.editorial else .085
 sun = bpy.data.objects.new("Late daylight",sun_data)
 scene.collection.objects.link(sun)
-sun.location = position(.56,-1.3,1.48)
+sun.location = position(.56,-1.3,1.05 if options.portal_view else 1.48)
 point_at(sun,position(.1,0,.34))
 camera_data = bpy.data.cameras.new("Interior lens")
 camera = bpy.data.objects.new("Interior",camera_data)
@@ -205,6 +210,11 @@ elif options.detail:
     point_at(camera,position(-.23,-side*.33,.965))
     camera_data.lens = 26
     camera_data.shift_y = .02
+elif options.portal_view:
+    camera.location = position(.29, -.28, .286)
+    point_at(camera, position(-.43, .035, .555))
+    camera_data.lens = 21
+    camera_data.shift_y = .048
 else:
     camera.location = position(.402,side*.405,.29 if options.editorial else .33)
     point_at(camera,position(-.40,-side*.13,.54 if options.editorial else .49))
@@ -240,7 +250,9 @@ scene.view_settings.exposure = -.19 if options.editorial else -.12
 scene.render.resolution_x = options.width or (754 if quick else 1840)
 scene.render.resolution_y = round(scene.render.resolution_x * 1272 / 1840)
 scene.render.resolution_percentage = 100
-scene.render.image_settings.file_format = "PNG"
+scene.render.image_settings.file_format = "JPEG" if output.suffix.lower() in (".jpg", ".jpeg") else "PNG"
+if scene.render.image_settings.file_format == "JPEG":
+    scene.render.image_settings.quality = 94
 output.parent.mkdir(parents=True, exist_ok=True)
 scene.render.filepath = str(output)
 print(f"PALACE {length:.2f} x {width:.2f} x {height:.2f} m, {len(glazing)} windows, "

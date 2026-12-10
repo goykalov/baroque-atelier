@@ -1,0 +1,13 @@
+{
+  "family": "acanthus",
+  "seed": 622409,
+  "mirror": true,
+  "controls": {
+    "spacing": 0.92,
+    "width": 0.78,
+    "relief": 1.25,
+    "reach": 1.08,
+    "angle": 61.0,
+    "order": 3
+  }
+}

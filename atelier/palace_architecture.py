@@ -226,7 +226,7 @@ def _architecture_subdivide(vertices, faces, max_edge):
         triangles=split
 
 
-def _architecture_ceiling(g,plan,size,detail,relief,painted):
+def _architecture_ceiling(g,plan,size,detail,relief,painted,sketch_surface=None,clearance=None):
     ctx=_architecture_imports()
     model=ctx["_room_frame"]((0,0,size[2]),(1,0,0),(0,-1,0),(0,0,-1))
     mould=ctx["_room_mould"]
@@ -236,7 +236,7 @@ def _architecture_ceiling(g,plan,size,detail,relief,painted):
     drop=min(H*.175,b*.24,680.)*q
     ensemble=plan.get("ensemble")
     ceiling_zone="Потолок · "+ARCH_LABELS[name]
-    def elevation(x,y):
+    def vault_profile(x,y):
         u,v=x/a,y/b
         if ensemble:
             ux,vy=abs(u)**5,abs(v)**5
@@ -261,6 +261,15 @@ def _architecture_ceiling(g,plan,size,detail,relief,painted):
             cell=(math.sin(n*math.pi*u/2)*math.sin((n-1)*math.pi*v/2))**2
             h=.10+.77*cell*(2-cell)
         return drop*h*border
+
+    def elevation(x,y):
+        rise=vault_profile(x,y)
+        if sketch_surface is not None:
+            # Ease the depth to zero where the portal cove joins the vault.
+            tangent=-a+sketch_surface.radius
+            gain=max(0.,min(1.,(x-tangent)/(2.2*sketch_surface.radius)))
+            rise*=gain*gain*(3-2*gain)
+        return rise
 
     # The slab, contours, leaf blades and paintings follow one height field.
     # At the envelope the height field returns to zero, keeping the wall joins and outside size fixed.
@@ -319,7 +328,12 @@ def _architecture_ceiling(g,plan,size,detail,relief,painted):
     text=str(plan.get("prompt","")).lower()
     protect_center=bool(re.search(r"(?:пуст|свобод|чист)\w*[^.!]{0,16}(?:центр|серед)|(?:центр|серед)\w*[^.!]{0,25}(?:пуст|свобод|чист)",text))
     protect_corners=bool(re.search(r"(?:пуст|свобод|чист)\w*[^.!]{0,16}угл|угл\w*[^.!]{0,25}(?:пуст|свобод|чист)",text))
+    def keepout_clear(x,y):
+        return clearance(*sketch_surface.roof_point(x,-y))
+
     def clear(x,y):
+        if clearance is not None and not keepout_clear(x,y):
+            return False
         if protect_center and abs(x)<.19*a and abs(y)<.19*b:return False
         if protect_corners and abs(x)>.61*a and abs(y)>.61*b:return False
         if framed:
@@ -332,8 +346,9 @@ def _architecture_ceiling(g,plan,size,detail,relief,painted):
             from palace_carving import carve_vault as sculpt
         sculpt(g,ceiling_zone+" · резной свод",
                lambda x,y,z:model(x,y,slab_height(x,y)+z),
-               size,plan,detail,relief,g.carving,clear)
-        return
+               size,plan,detail,relief,g.carving,clear,
+               reserve=keepout_clear if clearance is not None else None)
+        return slab_height
     for k in range(-n,n+1):
         if k==0 and name!="woven":continue
         path=[]; spans=[]
@@ -356,9 +371,11 @@ def _architecture_ceiling(g,plan,size,detail,relief,painted):
         for line in spans:
             mould(g,"plaster",ceiling_zone,model,line,26+16*q,18+11*q)
             mould(g,"gold",ceiling_zone,model,[(x,y,z+17) for x,y,z in line],10+4*q,8)
+    return slab_height
 
 
-def build_architecture(g,plan,size,detail,relief,frames,painted=None,*,roof=None,ceiling=None):
+def build_architecture(g,plan,size,detail,relief,frames,painted=None,*,roof=None,ceiling=None,
+                       sketch_surface=None,clearance=None):
     ceiling=ceiling or plan
     if plan.get("architecture"):
         if plan["architecture"]["walls"] not in ARCH_WALLS:
@@ -367,4 +384,5 @@ def build_architecture(g,plan,size,detail,relief,frames,painted=None,*,roof=None
     if ceiling.get("architecture"):
         if ceiling["architecture"]["ceiling"] not in ARCH_CEILINGS:
             raise ValueError("Неизвестная пространственная композиция потолка")
-        _architecture_ceiling(roof if roof is not None else g,ceiling,size,detail,relief,painted)
+        return _architecture_ceiling(roof if roof is not None else g,ceiling,size,detail,relief,painted,
+                                     sketch_surface,clearance)

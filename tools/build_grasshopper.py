@@ -13,13 +13,14 @@ import scriptcontext as sc
 import System
 from System.Drawing import Color, PointF, RectangleF
 from System.Windows.Forms import MouseButtons, MouseEventArgs, Timer
-from Grasshopper.Kernel.Parameters import Param_Brep, Param_Mesh
+from Grasshopper.Kernel.Parameters import Param_Brep, Param_Curve, Param_Mesh
 from Grasshopper.Kernel.Special import GH_BooleanToggle, GH_ButtonObject, GH_Group, GH_Panel, GH_ValueList, GH_ValueListItem
 
 
 tool_dir = os.path.dirname(os.path.abspath(__file__))
 root = os.path.join(os.path.dirname(tool_dir), "atelier")
-path = os.environ.get("BAROQUE_GH_OUTPUT", os.path.join(root, "Atelier.gh"))
+sketch_graph = os.environ.get("BAROQUE_GH_SKETCH") == "1"
+path = os.environ.get("BAROQUE_GH_OUTPUT", os.path.join(root, "Atelier-Sketch.gh" if sketch_graph else "Atelier.gh"))
 report = {}
 
 
@@ -74,6 +75,8 @@ def build():
     prompt = panel("Задание (можно оставить пустым)", "", 55, 55, 410, 92)
     school = menu("Школа", schools, 55, 184)
     backend = menu("Режим", [("Qwen без сети", "native"), ("Автономные правила", "rules")], 55, 232)
+    if sketch_graph:
+        backend.SelectItem(1)
     trials = menu("Время поиска", [("До 1 минуты","60"),("3 этапа лепки","600"),("6 этапов лепки","3600"),
                   ("Объёмный поиск · 5 мин","ensemble_300"),("Объёмный поиск · 60 мин","ensemble_3600")],55,278)
     fresh = add(GH_ButtonObject(), "Найти новый зал", 55, 328)
@@ -92,10 +95,16 @@ def build():
                           source("palace_art.py"), source("palace_ornament.py"), source("palace_branching.py"),
                           source("palace_refinement.py"), source("palace_ensemble.py"), source("palace_search.py"),
                           source("palace_controller.py")))
-    author = python_node(doc, "Композиция зала", planning,
-                          list(zip(("prompt","style","backend","trials","fresh","plan_length","plan_width","plan_height",
-                                    "edit_scope","edit_zone","finish_search"),
-                                   (prompt,school,backend,trials,fresh,None,None,None,target,edit,stop))), "status", 637, 162, True)
+    author_inputs = list(zip(("prompt","style","backend","trials","fresh","plan_length","plan_width","plan_height",
+                              "edit_scope","edit_zone","finish_search"),
+                             (prompt,school,backend,trials,fresh,None,None,None,target,edit,stop)))
+    if sketch_graph:
+        recipe_path = panel("Путь к JSON (необязательно)", "", 1350, 60, 315, 60)
+        load_recipe = add(GH_ButtonObject(), "Открыть рецепт JSON", 1350, 148)
+        group("Рецепт зала из Атласа", (111, 130, 170), recipe_path, load_recipe)
+        author_inputs.extend((("recipe_path", recipe_path), ("load_recipe", load_recipe)))
+        planning = planning + "\n" + source("palace_sketch_load.py")
+    author = python_node(doc, "Композиция зала", planning, author_inputs, "status", 637, 162, True)
     panel("Генерация", "", 834, 127, 365, 66, author.Params.Output[0])
     archive = panel("Рецепт текущего зала", json.dumps({"plan": None}), 55, 790, 350, 58)
 
@@ -128,12 +137,25 @@ def build():
 
     with open(os.path.join(tool_dir, "PalaceBuffers.dll"), "rb") as f:
         buffers = base64.b64encode(f.read()).decode()
-    geom = "\n".join(("import json", "_PALACE_ARCHITECTURE_RELEASE=True", "PALACE_DLL=" + repr(buffers), *(source(n) for n in (
-        "palace_ornament.py", "palace_branching.py", "palace_carving.py", "palace_refinement.py", "palace_ensemble.py",
-        "palace_room.py", "palace_enrichment.py", "palace_sculpture.py",
-        "palace_dense_walls.py", "palace_dense_ceiling.py", "palace_architecture.py", "palace_art.py", "palace_rhino.py", "palace_display.py",
-    ))))
+    sources = ["palace_ornament.py", "palace_branching.py", "palace_carving.py", "palace_refinement.py",
+               "palace_ensemble.py", "palace_room.py", "palace_enrichment.py", "palace_sculpture.py",
+               "palace_dense_walls.py", "palace_dense_ceiling.py", "palace_architecture.py",
+               "palace_art.py", "palace_rhino.py"]
+    if sketch_graph:
+        guides = add(Param_Curve(), "Направляющие Rhino", 1350, 249)
+        protected = add(Param_Curve(), "Защищённые контуры Rhino", 1350, 300)
+        save_sketch = add(GH_ButtonObject(), "Сохранить рецепт с эскизом", 1350, 351)
+        group("Эскиз · стена с дверью, падуга и потолок", (111, 130, 170), guides, protected, save_sketch)
+        items.extend((("sketch_guides", guides), ("sketch_protected", protected),
+                      ("motif_parameters", None), ("save_sketch", save_sketch)))
+        sources.extend(("palace_sketch.py", "palace_sketch_display.py"))
+    sources.append("palace_display.py")
+    geom = "\n".join(("import json", "_PALACE_ARCHITECTURE_RELEASE=True", "PALACE_DLL=" + repr(buffers),
+                      *(source(name) for name in sources)))
     display = python_node(doc, "Архитектура и резьба в Rhino", geom, items, "status", 687, 797, True)
+    if sketch_graph:
+        for index in range(16, 19):
+            display.Params.Input[index].Access = gh.Kernel.GH_ParamAccess.list
     display.Hidden = True
     panel("Модель Rhino", "", 905, 764, 390, 66, display.Params.Output[0])
 

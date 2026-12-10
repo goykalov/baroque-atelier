@@ -10,6 +10,10 @@ _CARVED_SECTION = (
     (.60, .45), (.76, .30), (1., .045),
 )
 _NARROW_SECTION = tuple(_CARVED_SECTION[i] for i in (0,2,3,6,9,10,12))
+_LEAF_SECTION = tuple((x, 0.) for x in (
+    -1., -.90, -.79, -.68, -.56, -.43, -.29, -.14, -.055, 0.,
+    .055, .14, .29, .43, .56, .68, .79, .90, 1.,
+))
 
 
 def carving_fraction(value):
@@ -22,7 +26,7 @@ def carving_fraction(value):
 
 
 def _carved_ribbon(geom, zone, frame, path, section=_CARVED_SECTION, *,
-                   material="plaster", loop=False, fits=None, foot=-2.):
+                   material="plaster", loop=False, fits=None, foot=-2., sculpt=None):
     """Sweep an articulated height profile and close it against its mounting surface."""
     if len(path)<3:
         return
@@ -42,7 +46,8 @@ def _carved_ribbon(geom, zone, frame, path, section=_CARVED_SECTION, *,
             u, v = x+cross*spread*nx, y+cross*spread*ny
             if fits is not None and not fits(u, v):
                 return
-            front.append((u, v, high*lift))
+            profile = sculpt(i/(n-1), cross) if sculpt else high
+            front.append((u, v, profile*lift))
     vertices = [frame(x, y, z) for x, y, z in front]
     # The back needs only its boundaries. Keep full rows at the end caps so
     # the profile closes with no T-junctions.
@@ -77,7 +82,8 @@ def _carved_ribbon(geom, zone, frame, path, section=_CARVED_SECTION, *,
         for j in range(width-1):
             faces.extend(((j,j+1,back[0][j+1],back[0][j]),
                           (last+j,back[-1][j],back[-1][j+1],last+j+1)))
-    geom.mesh(material,zone,vertices,faces)
+    if geom.mesh(material,zone,vertices,faces) is False:
+        return
     geom.carved_pieces+=1
     return True
 
@@ -89,7 +95,10 @@ def _carved_leaf(geom, zone, frame, start, direction, length, width, lift,
     cs, sn = math.cos(direction), math.sin(direction)
     path = []
     limit=21+5*detail if width>30 else 11+4*detail
+    veined = detail>=2 and width>(26 if detail==2 else 21) and length>82
     steps = max(10,min(limit,math.ceil(length/(8.5-detail))+6))
+    if veined:
+        steps = max(steps, 32+4*detail)
     for i in range(steps+1):
         t = i/steps
         bell = max(.045, math.sin(math.pi*t)**.83)
@@ -100,7 +109,20 @@ def _carved_leaf(geom, zone, frame, start, direction, length, width, lift,
         side = hand*length*(.22+.15*amount)*t*t
         path.append((x+cs*length*t-sn*side, y+sn*length*t+cs*side,
                      width*bell*lobe, lift*(.18+.82*bell)*(1-.32*t)))
-    _carved_ribbon(geom,zone,frame,path,fits=fits)
+    if veined:
+        def veined_profile(t, cross):
+            edge=abs(cross)
+            blade=(1-edge**1.55)
+            spine=math.exp(-(edge/.095)**2)
+            phase=4.8*t-.54*edge-(.04 if cross<0 else 0)
+            corrugation=.5+.5*math.cos(math.tau*phase)
+            ribs=corrugation**5
+            grooves=(1-corrugation)**6
+            return (.044+.56*blade+.29*spine
+                    +(ribs*.23-grooves*.065)*blade*(1-spine)*math.sin(math.pi*t)**.48)
+        _carved_ribbon(geom,zone,frame,path,section=_LEAF_SECTION,fits=fits,sculpt=veined_profile)
+    else:
+        _carved_ribbon(geom,zone,frame,path,fits=fits)
 
 
 def _carved_scroll(geom, zone, frame, start, direction, length, width, lift,
@@ -415,7 +437,7 @@ def carve_arch(g, zone, frame, center, spring, run, rise, projection, detail, am
                            length*.34,length*.62,-hand,amount,seed+pair,detail,None,1)
 
 
-def carve_vault(g, zone, frame, size, plan, detail, relief, amount, clear):
+def carve_vault(g, zone, frame, size, plan, detail, relief, amount, clear, reserve=None):
     """Grow from the perimeter toward the principal field on the actual vault."""
     a,b = size[0]*.5,size[1]*.5
     scale = min(a,b)
@@ -427,9 +449,9 @@ def carve_vault(g, zone, frame, size, plan, detail, relief, amount, clear):
         rim.append((a*.935*math.copysign(abs(u)**.34,u),
                     b*.935*math.copysign(abs(v)**.34,v),
                     min(78.,scale*.022),min(121.,scale*.044)*depth))
-    _carved_ribbon(g,zone,frame,rim,loop=True)
+    _carved_ribbon(g,zone,frame,rim,loop=True,fits=reserve)
     inner = [(.978*x,.978*y,w*.37,h*.67) for x,y,w,h in rim]
-    _carved_ribbon(g,zone,frame,inner,loop=True)
+    _carved_ribbon(g,zone,frame,inner,loop=True,fits=reserve)
     stages = plan.get("refinement",{}).get("stages",{})
     dense=plan.get("dense",{})
     growth=math.sqrt(dense.get("growth",1.))
@@ -466,7 +488,7 @@ def carve_vault(g, zone, frame, size, plan, detail, relief, amount, clear):
                         _carved_scroll(g,zone,frame,origin,angle,room*factor,
                                        profile*factor,profile*1.70*depth*factor,
                                        hand*side,amount,salt,detail,fits,generations)
-                        if len(g.parts[(zone,"plaster")][0])>before:
+                        if len(g.parts.get((zone,"plaster"),((),()))[0])>before:
                             break
     perimeter=[(x*.982,y*.982) for x,y,_,_ in rim]
     count=max(24,min(64,round((a+b)/175)))

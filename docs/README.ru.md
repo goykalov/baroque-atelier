@@ -2,12 +2,14 @@
 
 Ателье генерирует разные пространственные композиции внутри заданного прямоугольного объёма. Варианты отличаются системой опор, формой свода, потолочными полями и ветвящейся резьбой. Размеры задаёт дизайнер.
 
-[Галерея](SHOWCASE.md) · [План развития](../ROADMAP.md) · [Вики](https://github.com/goykalov/baroque-atelier/wiki) · [Обсуждения](https://github.com/goykalov/baroque-atelier/discussions) · [Задачи](https://github.com/goykalov/baroque-atelier/issues)
+[Галерея](SHOWCASE.md) · [Эскиз и атлас](SKETCH.md) · [План развития](../ROADMAP.md) · [Вики](https://github.com/goykalov/baroque-atelier/wiki) · [Обсуждения](https://github.com/goykalov/baroque-atelier/discussions) · [Задачи](https://github.com/goykalov/baroque-atelier/issues)
+
+В режиме **Эскиз и атлас** можно провести ветвящийся рельеф через падугу, задать свободные области и объединить стены одного варианта с потолком другого. Он доступен из Windows-приложения и графа **Atelier-Sketch.gh**. [Пошаговая инструкция и пример зала](SKETCH.md)
 
 ## Запуск
 
 1. [Скачайте актуальный проект в ZIP](https://github.com/goykalov/baroque-atelier/archive/refs/heads/main.zip) и распакуйте его.
-2. В Rhino 9 откройте [Atelier-Carved.gh](../atelier/Atelier-Carved.gh) в Grasshopper. Без Rhino запустите **atelier/Start Atelier.cmd**. Для отдельного приложения нужен Python 3.9 или новее с Tcl/Tk.
+2. В Rhino 9 откройте [Atelier-Sketch.gh](../atelier/Atelier-Sketch.gh) в Grasshopper. Без Rhino запустите **atelier/Start Atelier.cmd**. Для отдельного приложения нужен Python 3.9 или новее с Tcl/Tk.
 3. Выберите **«Автономные правила»** и режим поиска. Оставьте задание пустым или опишите желаемый зал и нажмите **«Найти новый зал»**.
 
 Для локальной Qwen скопируйте папку **atelier/engine** из Windows-архива [выпуска v0.3.0](https://github.com/goykalov/baroque-atelier/releases/tag/v0.3.0) или укажите путь к **llama-completion.exe** в **BAROQUE_LLAMA_BIN**. Положите [Qwen3 8B GGUF](https://huggingface.co/Qwen/Qwen3-8B-GGUF) в **atelier/models/qwen3-8b.gguf** или задайте путь в **BAROQUE_MODEL_PATH**. Приложение также умеет открыть уже скачанные веса **qwen3:8b** от Ollama напрямую. Затем выберите **«Qwen без сети»**.

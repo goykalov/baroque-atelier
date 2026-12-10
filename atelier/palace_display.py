@@ -30,6 +30,9 @@ def display_room():
     owner = str(node.InstanceGuid)
     doc = node.OnPingDocument()
     size, placement = room_transform(rd, (float(length_mm), float(width_mm), float(height_mm)), geometric_input(8))
+    sketch_graph = "_rhino_apply_sketch" in globals()
+    if sketch_graph:
+        _rhino_apply_sketch(active, node, doc, placement, size)
     scan = geometric_input(9)
     picture = os.path.join(os.path.dirname(doc.FilePath or ""), "fresco.jpg")
     paint_enabled=str(painting).lower()=="true"
@@ -47,18 +50,43 @@ def display_room():
     key = ("palace-ultra-room", owner, rd.RuntimeSerialNumber)
     cache = sc.sticky.get(key)
     if cache is None or cache[0] != stamp:
-        built = build_palace(active, size, int(float(detail)), float(depth)/100, float(leaves)/100,
-                            float(gold)/100, scan is not None, painted, carving_pct=carving)
-        meshes = room_meshes(built, active["style"], placement, scan, textures)
+        base_cache = None
+        if sketch_graph and active.get("sketch"):
+            # Keep one base batch for live editing, even when several GH
+            # documents have been opened in this Rhino session.
+            previous_key, previous_base = sc.sticky.get("palace-sketch-preview", (None, None))
+            if previous_key != key:
+                previous_base = None
+            meshes, base_cache = _rhino_sketch_batch(active, settings, placement, scan, painted, textures, previous_base)
+        else:
+            built = build_palace(active, size, int(float(detail)), float(depth)/100, float(leaves)/100,
+                                float(gold)/100, scan is not None, painted, carving_pct=carving)
+            meshes = room_meshes(built, active["style"], placement, scan, textures)
         publish_palace(rd, owner, stamp, meshes, textures)
         count = sum(mesh.Faces.Count for mesh in meshes[0])
         if cache is None or cache[2] != active["seed"]:
             palace_camera(rd, size, placement)
+        if base_cache is not None:
+            sc.sticky["palace-sketch-preview"] = (key, base_cache)
         sc.sticky[key] = (stamp, count, active["seed"])
     if str(view).lower() == "true":
         palace_camera(rd, size, placement)
     count = sc.sticky[key][1]
     finish = "" if carving is None else " · формула "+str(round(carving))+" %"
+    if sketch_graph:
+        if active.get("sketch"):
+            finish += " · направляющих: " + str(len(active["sketch"]["guides"]))
+        save_key = ("palace-recipe-save", owner, doc.RuntimeID)
+        down = str(save_sketch).lower() == "true"
+        first_press = down and not sc.sticky.get(save_key, False)
+        sc.sticky[save_key] = down
+        if first_press:
+            finish += _rhino_save_effective_recipe(active, {
+                "size_m": tuple(axis / 1000 for axis in size),
+                "detail": int(float(detail)), "relief": float(depth)/100,
+                "foliage_delta": float(leaves)/100, "gilding_delta": float(gold)/100,
+                "carving_pct": carving, "painting": paint_enabled,
+            })
     return "{} · {} полей · {:,} треугольников{}".format(active["title"], len(ceiling["layout"]), count, finish).replace(",", " ")
 
 

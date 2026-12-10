@@ -10,12 +10,18 @@
 
 **Generate and edit Baroque interiors inside a room you define.** Start with dimensions and a brief, compare compositions, then tune branching plasterwork and relief in Rhino and Grasshopper. The standalone Windows app exports editable OBJ meshes, materials, and a JSON recipe you can reopen.
 
-[Русская инструкция](docs/README.ru.md) · [Gallery](docs/SHOWCASE.md) · [Roadmap](ROADMAP.md) · [Wiki](https://github.com/goykalov/baroque-atelier/wiki) · [Discussions](https://github.com/goykalov/baroque-atelier/discussions) · [Issues](https://github.com/goykalov/baroque-atelier/issues)
+[Русская инструкция](docs/README.ru.md) · [Эскиз и атлас](docs/SKETCH.md) · [Gallery](docs/SHOWCASE.md) · [Roadmap](ROADMAP.md) · [Wiki](https://github.com/goykalov/baroque-atelier/wiki) · [Discussions](https://github.com/goykalov/baroque-atelier/discussions) · [Issues](https://github.com/goykalov/baroque-atelier/issues)
+
+## Sketch to hall
+
+Draw relief guides from the portal wall over the cove onto the ceiling. Reserve clear areas with closed curves. The local composition atlas keeps up to six alternatives and lets you combine the walls of one with the ceiling of another. Reuse an acanthus, shell or rib family across rooms and adjust its own parameters. Optional offline Qwen can design the family from a brief.
+
+Open [Atelier-Sketch.gh](atelier/Atelier-Sketch.gh) in Rhino 9 or select **Эскиз и атлас** in the standalone app. [Workflow and example render](docs/SKETCH.md)
 
 ## Quickstart
 
 1. [Download the current project as a ZIP](https://github.com/goykalov/baroque-atelier/archive/refs/heads/main.zip) and extract it.
-2. In Rhino 9, open [Atelier-Carved.gh](atelier/Atelier-Carved.gh) in Grasshopper. For the standalone Windows interface, launch **atelier/Start Atelier.cmd** with Python 3.9+ and Tcl/Tk installed.
+2. In Rhino 9, open [Atelier-Sketch.gh](atelier/Atelier-Sketch.gh) in Grasshopper. For the standalone Windows interface, launch **atelier/Start Atelier.cmd** with Python 3.9+ and Tcl/Tk installed.
 3. Select **Автономные правила** (local rules), choose a search preset and click **Найти новый зал** (find a new hall). A blank brief is enough. The interface uses Russian.
 
 For offline Qwen search, copy the **atelier/engine** folder from the [v0.3.0 Windows release](https://github.com/goykalov/baroque-atelier/releases/tag/v0.3.0) into the current project or point **BAROQUE_LLAMA_BIN** to a local **llama-completion.exe**. Put [Qwen3 8B GGUF](https://huggingface.co/Qwen/Qwen3-8B-GGUF) at **atelier/models/qwen3-8b.gguf** or set **BAROQUE_MODEL_PATH**. The tool can also open existing Ollama **qwen3:8b** weights directly in llama.cpp. Then select **Qwen без сети** (offline Qwen).
@@ -41,7 +47,7 @@ Three carved halls share a **12 × 8.5 × 6.8 m** envelope. Blender Cycles rende
 
 ## Development and feedback
 
-The next preview focuses on a reproducible setup, a lighter Grasshopper preview, and comparisons that show what changes with longer searches and different room compositions.
+The sketch preview caches the room while you edit an ornament. A saved recipe and a Cycles render let you inspect the same hall in Rhino and compare your edits. [Repeat the design exercise](docs/SKETCH.md)
 
 - Follow the work in the [roadmap](ROADMAP.md) and the [next-preview milestone](https://github.com/goykalov/baroque-atelier/milestone/1).
 - Share a generated hall, ask a question, or propose a direction in [Discussions](https://github.com/goykalov/baroque-atelier/discussions).

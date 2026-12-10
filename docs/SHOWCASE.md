@@ -1,5 +1,11 @@
 # Barocco Atelier showcase
 
+## Sketch to hall
+
+[![Acanthus relief flowing across a cove in a daylight-lit Baroque hall](showcase/sketch-salon.jpg)](SKETCH.md)
+
+One room assembled from two compositions in the atlas. The ornament grows along the editable sketch, with recessed grooves and ridged leaves in the exported 3D geometry. [Workflow and reproducible recipe](SKETCH.md)
+
 ## Carved halls
 
 Ten views of three locally generated interiors inside a **12 × 8.5 × 6.8 m** room. The white studies show the depth of the relief. The colour studies use sage, blue-grey, limestone and muted clay finishes. The images are Blender Cycles views with an ImageGen pass for lighting and materials.

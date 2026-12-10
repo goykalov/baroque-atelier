@@ -40,8 +40,18 @@ class RoomMeshes:
         self.carving=carving
         self.carved_pieces=0
         self.foliage_delta=foliage_delta
+        self.sketch_wall_exclusions=[]
 
     def mesh(self, material, zone, vertices, faces):
+        if (self.sketch_wall_exclusions and zone.startswith("Портал") and "падуга" not in zone
+                and material not in ("body", "wood")):
+            vertices=list(vertices)
+            ys=[point[1] for point in vertices]; zs=[point[2] for point in vertices]
+            if ys:
+                ymin,ymax=min(ys),max(ys); zmin,zmax=min(zs),max(zs)
+                if any(ymin<=hi_u and ymax>=lo_u and zmin<=hi_z and zmax>=lo_z
+                       for lo_u,lo_z,hi_u,hi_z in self.sketch_wall_exclusions):
+                    return False
         if material=="gold" and (not self.gilded or self.carving is not None):material="plaster"
         key = (zone, material)
         if key not in self.parts:
@@ -230,17 +240,37 @@ def _room_floor(g,L,W):
                           y0+c*W/ny+1,y0+d*W/ny-1,0,4)
 
 
-def build_palace(plan, size=(9000,6700,4900), detail=2, relief=1., foliage_delta=0., gilding_delta=0., window_asset=False, painting=True, *, carving_pct=None):
+def build_palace(plan, size=(9000,6700,4900), detail=2, relief=1., foliage_delta=0., gilding_delta=0., window_asset=False, painting=True, *, carving_pct=None, defer_sketch=False):
     L,W,H=(float(x) for x in size)
     if not (3400<=min(L,W)<=max(L,W)<=18000 and 2700<=H<=8000):
         raise ValueError("Размер зала должен быть 3,4–18 м по плану и 2,7–8 м по высоте")
     s=min(H/4900,min(L,W)/6200,1.45)
     ultra=plan.get("ultra")
     carving=carving_fraction(carving_pct)
+    if "sketch" in plan and carving is None:
+        carving=.55
     g=RoomMeshes(gilded=ultra is None or ultra["gold"],carving=carving,
                  foliage_delta=foliage_delta); style=plan["style"]
     zones=plan.get("zones",{})
     ceiling=zones.get("ceiling",plan)
+    sketch=plan.get("sketch")
+    surface=clearance=None
+    portal_box=None
+    if sketch is not None:
+        if "SketchSurface" in globals():
+            spec, unfolded, bounds, no_relief = sketch_checked, SketchSurface, sketch_bounds, sketch_clearance
+        else:
+            from palace_sketch import (sketch_checked as spec, SketchSurface as unfolded,
+                                       sketch_bounds as bounds, sketch_clearance as no_relief)
+        sketch=spec(sketch)
+        surface=unfolded((L,W,H))
+        exclusions=bounds(surface,sketch)
+        # A portal reservation removes touching ornament pieces. Keep the
+        # structural wall, door and continuous cove intact.
+        g.sketch_wall_exclusions=[(u,surface.spring+v,r,surface.spring+min(0,q))
+                                  for u,v,r,q in exclusions if v<0]
+        if sketch["keepouts"]:
+            clearance=no_relief(surface,sketch,72.)
     portal=zones.get("portal")
     ceiling_ultra=ceiling.get("ultra")
     roof=g if ceiling is plan else RoomMeshes(gilded=ceiling_ultra is None or ceiling_ultra["gold"],
@@ -264,10 +294,12 @@ def build_palace(plan, size=(9000,6700,4900), detail=2, relief=1., foliage_delta
     R=min(H*.115,min(a,b)*.15)
     top=_room_frame((0,0,H),(1,0,0),(0,-1,0),(0,0,-1))
     _room_box(roof,"body","Плафон",top,-a,a,-b,b,-100,0)
+    if sketch is not None:
+        ceiling=dict(ceiling,layout=[p for p in ceiling["layout"] if surface.field_allowed(p,sketch)])
     central=[p for p in ceiling["layout"] if abs(p["x"])<p["rx"] and abs(p["y"])<p["ry"]]
     paintings=painting if isinstance(painting,dict) else None
     painted=max(central,key=lambda p:p["rx"]*p["ry"]) if paintings is None and painting and central and (not ceiling_ultra or ceiling_ultra["paint"]) else None
-    painted_ids=set(paintings or ())|({painted["id"]} if painted else set())
+    painted_ids=(set(paintings or ())&{p["id"] for p in ceiling["layout"]})|({painted["id"]} if painted else set())
     for idx,p in enumerate(ceiling["layout"]):
         field=dict(recipe,**{k:p[k] for k in ("shape","motif","elements")})
         field["painted"]=p["id"] in painted_ids
@@ -311,6 +343,8 @@ def build_palace(plan, size=(9000,6700,4900), detail=2, relief=1., foliage_delta
                     crest.focal(0,0,reach*.43,{"shell":"shell","fan":"sunburst","spray":"vine","scroll":"flower"}[ultra["lace"]])
             elif i==3 and j==n//2:
                 door=min(.61*bay,1580*s); dh=H*.68
+                if surface is not None:
+                    portal_box=(x-door/2-67*s,x+door/2+67*s,dh+55*s-surface.spring)
                 _room_box(g,"body",sub,f,cursor,x-door/2,0,H,-135*s,0)
                 _room_box(g,"body",sub,f,x+door/2,end,0,H,-135*s,0)
                 _room_box(g,"body",sub,f,x-door/2,x+door/2,dh,H,-135*s,0)
@@ -422,12 +456,24 @@ def build_palace(plan, size=(9000,6700,4900), detail=2, relief=1., foliage_delta
         add_refined_ceiling(roof,ceiling,(L,W,H),detail,depth)
     if ceiling.get("ensemble") and carving is None:
         add_ensemble_ceiling(roof,ceiling,(L,W,H),detail,depth)
+    slab_height=None
     if plan.get("architecture") or ceiling.get("architecture"):
         if "build_architecture" in globals():architecture=build_architecture
         else:
             from palace_architecture import build_architecture as architecture
-        architecture(g,plan,(L,W,H),detail,depth,frames,painted_ids,roof=roof,ceiling=ceiling)
+        slab_height=architecture(g,plan,(L,W,H),detail,depth,frames,painted_ids,roof=roof,ceiling=ceiling,
+                                 sketch_surface=surface,clearance=clearance)
     if roof is not g:
         g.parts.update(roof.parts)
         g.carved_pieces+=roof.carved_pieces
+    if sketch is not None:
+        if "carve_sketch" in globals():
+            sculpt=carve_sketch
+        else:
+            from palace_sketch import carve_sketch as sculpt
+        g.sketch_wall_exclusions=[]
+        if defer_sketch:
+            g.sketch_mount = (surface, detail, depth, slab_height, portal_box)
+        else:
+            sculpt(g,sketch,surface,detail,depth,slab_height,portal_box)
     return g

@@ -1,0 +1,33 @@
+{
+  "family": "shell",
+  "seed": 90807,
+  "mirror": true,
+  "controls": {
+    "spacing": 1.5,
+    "width": 1.2,
+    "relief": 0.835,
+    "reach": 1.45,
+    "opening": 105.0,
+    "flutes": 5,
+    "length_1": 0.6,
+    "length_2": 0.6,
+    "length_3": 0.6
+  },
+  "attachments": [
+    {
+      "shape": "curl",
+      "parent": 0,
+      "angle": 45
+    },
+    {
+      "shape": "leaf",
+      "parent": 0,
+      "angle": 25
+    },
+    {
+      "shape": "leaf",
+      "parent": 0,
+      "angle": -25
+    }
+  ]
+}

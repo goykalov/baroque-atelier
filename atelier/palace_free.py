@@ -16,6 +16,7 @@ from palace_refinement import refinement_checked
 from palace_ensemble import ensemble_checked
 from palace_carving import carving_fraction
 from palace_room import ROOM_PALETTES, build_palace, palace_palette
+from palace_sketch import sketch_checked
 
 
 def _triangulate(indices, vertices):
@@ -205,6 +206,8 @@ def _recipe_from_json(plan, allow_zones=True):
         rebuilt["refinement"]=refinement_checked(plan["refinement"],"hall" if allow_zones else "ceiling")
     if "ensemble" in plan:
         rebuilt["ensemble"]=ensemble_checked(plan["ensemble"])
+    if "sketch" in plan:
+        rebuilt["sketch"] = sketch_checked(plan["sketch"])
     if "zones" in plan:
         zones=plan["zones"]
         if not allow_zones or not isinstance(zones,dict) or set(zones)-{"ceiling","portal"}:
@@ -246,11 +249,11 @@ def _range(value, lo, hi, name):
     return value
 
 
-def export(args, progress=None):
+def export(args, progress=None, *, prepared_plan=None):
     progress = progress or (lambda message: None)
     src = args.recipe.resolve() if args.recipe else None
     obj=args.out.resolve()
-    plan = read_recipe(src) if src else None
+    plan = _recipe_from_json(prepared_plan) if prepared_plan is not None else read_recipe(src) if src else None
     settings = plan.get("export",{}) if plan else {}
     budget=getattr(args,"budget",None)
     ensemble_seconds=getattr(args,"ensemble_seconds",None)
@@ -338,6 +341,11 @@ def export(args, progress=None):
         plan = default_plan(style,seed)
     elif style != plan["style"] or seed != plan["seed"]:
         raise ValueError("Чтобы изменить стиль или seed готового рецепта, передайте также --prompt для новой редакции")
+    sketch_path = getattr(args, "sketch", None)
+    if sketch_path is not None:
+        plan["sketch"] = sketch_checked(json.loads(sketch_path.read_text(encoding="utf-8-sig")))
+    if "sketch" in plan and carving_pct is None:
+        carving_pct = 55
     default_size=(12,8.5,6.8) if plan.get("dense") else (9,6.7,4.9)
     size = tuple(args.size or settings.get("size_m",default_size))
     detail = args.detail if args.detail is not None else settings.get("detail",3 if ultra else 2)
@@ -426,6 +434,7 @@ def main():
     parser=argparse.ArgumentParser(description="Создать редактируемую полигональную барочную комнату. Python 3.9+.")
     parser.add_argument("--out",type=Path,default=Path("room.obj"),help="Путь к OBJ. Рядом сохраняются MTL и JSON.")
     parser.add_argument("--recipe",type=Path,help="Сохранённый рецепт комнаты в JSON.")
+    parser.add_argument("--sketch", type=Path, help="Направляющие, защитные контуры и семейство орнамента в JSON.")
     parser.add_argument("--prompt",help="Описание комнаты или правка проекта с --recipe.")
     parser.add_argument("--ensemble-seconds",type=int,
                         help="Включить поиск объёмной композиции и выделить ему указанное число секунд.")
